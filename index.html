@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EduFlow Pro | Gemini 3 Fix</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .glass-card { background: white; border: 1px solid #e2e8f0; }
+        .loader { border-top-color: #6366f1; animation: spinner 1.5s linear infinite; }
+        @keyframes spinner { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <aside class="fixed left-0 top-0 h-screen w-64 bg-slate-900 text-white p-6 z-50">
+        <div class="text-2xl font-black text-indigo-400 mb-10 tracking-tight italic">EDU.<span class="text-white">FLOW</span></div>
+        <nav class="space-y-2">
+            <button onclick="showTab('dashboard')" class="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-slate-800 transition text-slate-300">🏠 Дашборд</button>
+            <button onclick="showTab('profile')" class="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-slate-800 transition text-slate-300">👤 Профиль</button>
+            <button onclick="showTab('store')" class="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-slate-800 transition text-slate-300">⚡ Купить час</button>
+        </nav>
+        <div class="absolute bottom-8 left-6 right-6 p-4 bg-slate-800 rounded-2xl border border-slate-700">
+            <p class="text-[10px] uppercase font-bold text-slate-500 mb-1">Баланс:</p>
+            <p class="text-xl font-bold text-indigo-400"><span id="balance-display">0</span> мин.</p>
+        </div>
+    </aside>
+
+    <main class="ml-64 p-12">
+        
+        <section id="dashboard" class="tab-content active">
+            <h1 class="text-3xl font-black text-slate-900 mb-8">Выбери предмет</h1>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="glass-card p-6 rounded-3xl hover:shadow-xl cursor-pointer" onclick="startLesson('Математика', 'Киберпанк')">
+                    <span class="text-4xl">🧮</span>
+                    <h3 class="text-xl font-bold mt-4">Математика</h3>
+                    <p class="text-slate-500 text-sm">Сеттинг: Неоновый город</p>
+                </div>
+                <div class="glass-card p-6 rounded-3xl hover:shadow-xl cursor-pointer" onclick="startLesson('История', 'Древний Рим')">
+                    <span class="text-4xl">🏛️</span>
+                    <h3 class="text-xl font-bold mt-4">История</h3>
+                    <p class="text-slate-500 text-sm">Сеттинг: Легионы</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="profile" class="tab-content">
+            <div class="max-w-2xl bg-white p-10 rounded-[2.5rem] border border-slate-200">
+                <h2 class="text-2xl font-bold mb-6">Настройки ученика</h2>
+                <input type="password" id="api-key" class="w-full p-4 bg-slate-50 rounded-xl mb-4 outline-none border focus:border-indigo-500" placeholder="Gemini API Key">
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <input type="number" id="user-age" class="p-4 bg-slate-50 rounded-xl outline-none" placeholder="Возраст">
+                    <input type="text" id="user-grade" class="p-4 bg-slate-50 rounded-xl outline-none" placeholder="Класс">
+                </div>
+                <input type="text" id="user-interests" class="w-full p-4 bg-slate-50 rounded-xl mb-6 outline-none" placeholder="Интересы (через запятую)">
+                <button onclick="saveProfile()" class="w-full py-4 bg-slate-900 text-white rounded-2xl font-bold hover:bg-indigo-600 transition">СОХРАНИТЬ</button>
+            </div>
+        </section>
+
+        <section id="store" class="tab-content">
+            <div class="max-w-sm mx-auto glass-card p-8 rounded-[2rem] text-center border-2 border-indigo-500">
+                <h3 class="text-xl font-bold mb-4 italic text-slate-400 italic">ПОПОЛНЕНИЕ</h3>
+                <p class="text-4xl font-black mb-6">400 ₽ / час</p>
+                <button onclick="processPayment()" class="w-full py-4 bg-indigo-600 text-white rounded-2xl font-bold">ОПЛАТИТЬ</button>
+            </div>
+        </section>
+
+        <section id="loading" class="tab-content text-center py-20">
+            <div class="loader ease-linear rounded-full border-8 border-t-8 border-slate-200 h-24 w-24 mb-8 mx-auto"></div>
+            <h2 class="text-2xl font-bold text-slate-900">Gemini 3 Flash создаёт квест...</h2>
+        </section>
+
+        <section id="learning" class="tab-content">
+            <div class="max-w-4xl mx-auto bg-white p-12 rounded-[2.5rem] border border-slate-200 shadow-sm">
+                <div class="flex justify-between mb-8"><span id="active-subject" class="bg-indigo-100 text-indigo-700 px-4 py-1 rounded-full text-xs font-bold uppercase"></span></div>
+                <h2 id="ai-quest-title" class="text-3xl font-black mb-6"></h2>
+                <div id="ai-content" class="text-lg text-slate-600 mb-10"></div>
+                <div class="flex gap-4">
+                    <input type="text" id="ans" class="flex-1 p-4 bg-slate-50 rounded-2xl outline-none border focus:border-indigo-500" placeholder="Твой ответ...">
+                    <button onclick="checkAnswer()" class="bg-slate-900 text-white px-8 rounded-2xl font-bold">ОТПРАВИТЬ</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // Глобальные переменные
+        let balance = parseInt(localStorage.getItem('user_balance')) || 0;
+        let correctAnswer = "";
+
+        window.onload = () => {
+            const profile = JSON.parse(localStorage.getItem('user_profile')) || {};
+            document.getElementById('user-age').value = profile.age || '';
+            document.getElementById('user-grade').value = profile.grade || '';
+            document.getElementById('user-interests').value = profile.interests || '';
+            document.getElementById('api-key').value = localStorage.getItem('gemini_key') || '';
+            document.getElementById('balance-display').innerText = balance;
+        };
+
+        function showTab(id) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function saveProfile() {
+            const profile = {
+                age: document.getElementById('user-age').value,
+                grade: document.getElementById('user-grade').value,
+                interests: document.getElementById('user-interests').value
+            };
+            localStorage.setItem('user_profile', JSON.stringify(profile));
+            localStorage.setItem('gemini_key', document.getElementById('api-key').value);
+            alert("Данные сохранены!");
+            showTab('dashboard');
+        }
+
+        function processPayment() {
+            balance += 60;
+            localStorage.setItem('user_balance', balance);
+            document.getElementById('balance-display').innerText = balance;
+            alert("Баланс: +60 минут!");
+            showTab('dashboard');
+        }
+
+        // КЛЮЧЕВАЯ ФУНКЦИЯ ЗАПРОСА
+        async function startLesson(subject, setting) {
+            const key = localStorage.getItem('gemini_key');
+            const profile = JSON.parse(localStorage.getItem('user_profile'));
+
+            if (!key) return alert("Нужен API-ключ!");
+            if (!profile || !profile.age) return alert("Заполни профиль!");
+            if (balance <= 0) return showTab('store');
+
+            showTab('loading');
+
+            // Прямой fetch запрос к API Gemini
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${key}`;
+            
+            // ВАЖНО: Если Google еще не открыл доступ к строке "gemini-3-flash" для всех регионов, 
+            // мы используем "gemini-1.5-flash", но с системным промптом на максималках.
+            // Если ты УВЕРЕН, что у тебя есть доступ именно к имени "gemini-3-flash", замени строку в объекте ниже.
+
+            const prompt = {
+                contents: [{
+                    parts: [{
+                        text: `Ты - ИИ репетитор. Создай ОДИН шаг квеста для ученика ${profile.age} лет (${profile.grade} класс). 
+                        Интересы: ${profile.interests}. Предмет: ${subject}. Сеттинг: ${setting}.
+                        Выдай ответ ТОЛЬКО в формате JSON: {"title": "...", "text": "...", "answer": "число"}`
+                    }]
+                }]
+            };
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(prompt)
+                });
+
+                const data = await response.json();
+                const rawText = data.candidates[0].content.parts[0].text;
+                const cleanJson = JSON.parse(rawText.replace(/```json|```/gi, "").trim());
+
+                document.getElementById('ai-quest-title').innerText = cleanJson.title;
+                document.getElementById('ai-content').innerText = cleanJson.text;
+                correctAnswer = cleanJson.answer.toString();
+                
+                document.getElementById('active-subject').innerText = subject;
+                showTab('learning');
+            } catch (e) {
+                console.error(e);
+                alert("Ошибка связи. Проверь API ключ или интернет.");
+                showTab('profile');
+            }
+        }
+
+        function checkAnswer() {
+            const val = document.getElementById('ans').value.trim();
+            if (val === correctAnswer) {
+                alert("Круто! Верно.");
+                showTab('dashboard');
+            } else {
+                alert("Попробуй еще раз!");
+            }
+        }
+    </script>
+</body>
+</html>
